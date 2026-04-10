@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Falling Stars 🌟</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #0a0a2e, #1a1a5e);
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+    }
+
+    #game-container {
+      position: relative;
+      width: 600px;
+      height: 500px;
+      margin: 20px auto;
+      border: 4px solid #ffd700;
+      border-radius: 15px;
+      overflow: hidden;
+      background: rgba(0, 0, 50, 0.8);
+    }
+
+    #basket {
+      position: absolute;
+      bottom: 20px;
+      width: 80px;
+      height: 40px;
+      background: linear-gradient(#ffd700, #ffaa00);
+      border-radius: 10px;
+      cursor: none;
+      box-shadow: 0 0 15px gold;
+    }
+
+    .star {
+      position: absolute;
+      font-size: 30px;
+      animation: fall linear forwards;
+      user-select: none;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(550px);
+      }
+    }
+
+    #score {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    #lives {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 24px;
+    }
+
+    #game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      padding: 30px 50px;
+      border-radius: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 15px;
+      border: 3px solid #ff4444;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 18px;
+      background: #ffd700;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #ffaa00;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌟 Catch the Falling Stars 🌟</h1>
+  
+  <div id="game-container">
+    <div id="score">Score: 0</div>
+    <div id="lives">❤️ ❤️ ❤️</div>
+    
+    <div id="basket"></div>
+
+    <div id="game-over">
+      <h2>Game Over!</h2>
+      <p>Your Score: <span id="final-score">0</span></p>
+      <button onclick="restartGame()">Play Again</button>
+    </div>
+  </div>
+
+  <p>Use ← → Arrow Keys or Mouse to move the basket</p>
+
+  <script>
+    const container = document.getElementById('game-container');
+    const basket = document.getElementById('basket');
+    const scoreElement = document.getElementById('score');
+    const livesElement = document.getElementById('lives');
+    const gameOverScreen = document.getElementById('game-over');
+    const finalScoreElement = document.getElementById('final-score');
+
+    let score = 0;
+    let lives = 3;
+    let gameRunning = true;
+    let basketX = 260;
+
+    // Set initial basket position
+    function updateBasket() {
+      basket.style.left = basketX + 'px';
+    }
+
+    // Move basket with mouse
+    container.addEventListener('mousemove', (e) => {
+      if (!gameRunning) return;
+      const rect = container.getBoundingClientRect();
+      basketX = e.clientX - rect.left - 40; // center the basket
+      basketX = Math.max(0, Math.min(520, basketX)); // keep in bounds
+      updateBasket();
+    });
+
+    // Move basket with arrow keys
+    document.addEventListener('keydown', (e) => {
+      if (!gameRunning) return;
+      
+      if (e.key === 'ArrowLeft') {
+        basketX -= 30;
+      } else if (e.key === 'ArrowRight') {
+        basketX += 30;
+      }
+      
+      basketX = Math.max(0, Math.min(520, basketX));
+      updateBasket();
+    });
+
+    function createStar() {
+      if (!gameRunning) return;
+
+      const star = document.createElement('div');
+      star.classList.add('star');
+      star.textContent = '⭐';
+      
+      // Random horizontal position
+      const leftPos = Math.random() * 540;
+      star.style.left = leftPos + 'px';
+      star.style.top = '-40px';
+      
+      // Random fall speed between 2.5s to 5s
+      const fallDuration = Math.random() * 2.5 + 2.5;
+      star.style.animationDuration = fallDuration + 's';
+      
+      container.appendChild(star);
+
+      // Check collision when star reaches bottom
+      setTimeout(() => {
+        if (!star.parentElement) return;
+
+        const starRect = star.getBoundingClientRect();
+        const basketRect = basket.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+
+        // Check if caught
+        if (
+          starRect.left < basketRect.right &&
+          starRect.right > basketRect.left &&
+          starRect.bottom > basketRect.top
+        ) {
+          score += 10;
+          scoreElement.textContent = `Score: ${score}`;
+          star.remove();
+        } else {
+          // Missed
+          lives--;
+          livesElement.textContent = '❤️ '.repeat(lives);
+          
+          if (lives <= 0) {
+            endGame();
+          }
+          star.remove();
+        }
+      }, fallDuration * 1000 + 100);
+    }
+
+    function gameLoop() {
+      if (!gameRunning) return;
+      
+      // Create stars at random intervals
+      createStar();
+      
+      // Next star in 400-900ms
+      setTimeout(gameLoop, Math.random() * 500 + 400);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      finalScoreElement.textContent = score;
+      gameOverScreen.style.display = 'flex';
+    }
+
+    function restartGame() {
+      // Reset variables
+      score = 0;
+      lives = 3;
+      gameRunning = true;
+      
+      // Reset UI
+      scoreElement.textContent = 'Score: 0';
+      livesElement.textContent = '❤️ ❤️ ❤️';
+      gameOverScreen.style.display = 'none';
+      
+      // Remove all existing stars
+      document.querySelectorAll('.star').forEach(star => star.remove());
+      
+      // Restart game
+      gameLoop();
+    }
+
+    // Start the game
+    updateBasket();
+    gameLoop();
+  </script>
+</body>
+</html>
